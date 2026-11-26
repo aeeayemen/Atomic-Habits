@@ -1,6 +1,5 @@
 import { createClient, type User, type Session } from '@supabase/supabase-js';
 import type { Habit, HabitLog } from '../types/habit';
-import { INITIAL_HABITS } from './initialData';
 import { loadStoredHabits } from './storage';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -44,11 +43,6 @@ export async function signUpWithEmail(email: string, password: string): Promise<
 
     if (error) {
       return { user: null, session: null, error: translateAuthError(error.message) };
-    }
-
-    // إذا تم تسجيل المستخدم بنجاح ومعه جلسة نشطة، نقوم بزرع العادات النموذجية
-    if (data.user) {
-      await seedInitialHabitsForUser(data.user.id);
     }
 
     return { user: data.user, session: data.session, error: null };
@@ -395,78 +389,5 @@ export async function upsertLogToSupabase(log: HabitLog, userId: string): Promis
   } catch (err) {
     console.error('Supabase upsert log exception:', err);
     return false;
-  }
-}
-
-/**
- * تهيئة العادات الأولية النموذجية لمستخدم جديد في حال كان حسابه فارغاً
- */
-export async function seedInitialHabitsForUser(userId: string): Promise<Habit[]> {
-  if (!supabase || !userId) return INITIAL_HABITS;
-
-  try {
-    // التحقق مما إذا كان لدى المستخدم عادات مسبقاً
-    const { data: existing } = await supabase
-      .from('habits')
-      .select('id')
-      .eq('user_id', userId)
-      .limit(1);
-
-    if (existing && existing.length > 0) {
-      // لدى المستخدم عادات بالفعل، نجلبها
-      const habits = await fetchHabitsFromSupabase(userId);
-      return habits || INITIAL_HABITS;
-    }
-
-    // إدراج العادات النموذجية الست للمستخدم الجديد
-    const preparedHabits = INITIAL_HABITS.map((h, idx) => ({
-      id: `habit-${idx + 1}-${userId.slice(0, 8)}`,
-      user_id: userId,
-      type: h.type || 'build',
-      name: h.name,
-      category: h.category,
-      identity: h.identity,
-      cue: h.cue,
-      routine: h.routine,
-      two_minute_rule: h.twoMinuteRule,
-      reward: h.reward,
-      color: h.color,
-      icon: h.icon,
-      frequency: h.frequency,
-      time_of_day: h.timeOfDay,
-      target_days_per_week: h.targetDaysPerWeek,
-      archived: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }));
-
-    const { error } = await supabase.from('habits').insert(preparedHabits);
-    if (error) {
-      console.warn('Could not auto-seed starter habits in Supabase:', error);
-      return INITIAL_HABITS;
-    }
-
-    return preparedHabits.map((row) => ({
-      id: row.id,
-      userId: row.user_id,
-      type: (row.type as Habit['type']) || 'build',
-      name: row.name,
-      category: row.category as Habit['category'],
-      identity: row.identity,
-      cue: row.cue,
-      routine: row.routine,
-      twoMinuteRule: row.two_minute_rule,
-      reward: row.reward,
-      color: row.color,
-      icon: row.icon,
-      frequency: row.frequency,
-      timeOfDay: row.time_of_day,
-      targetDaysPerWeek: row.target_days_per_week,
-      archived: row.archived,
-      createdAt: row.created_at,
-    }));
-  } catch (err) {
-    console.error('Exception during starter habits seeding:', err);
-    return INITIAL_HABITS;
   }
 }

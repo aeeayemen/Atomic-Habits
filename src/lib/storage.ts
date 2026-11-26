@@ -1,5 +1,4 @@
 import type { Habit, HabitLog } from '../types/habit';
-import { INITIAL_HABITS } from './initialData';
 
 const HABITS_STORAGE_KEY = 'atomic_habits_data_ar_v2';
 const LOGS_STORAGE_KEY = 'atomic_habits_logs_ar_v2';
@@ -37,7 +36,7 @@ function getLogsKey(userId?: string): string {
 }
 
 export function loadStoredHabits(userId?: string): Habit[] {
-  if (typeof window === 'undefined') return INITIAL_HABITS;
+  if (typeof window === 'undefined') return [];
   try {
     const key = getHabitsKey(userId);
     let raw = localStorage.getItem(key);

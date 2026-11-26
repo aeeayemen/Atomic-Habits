@@ -9,7 +9,6 @@ import {
   faVolumeXmark,
   faFileArrowDown,
   faFileArrowUp,
-  faRotate,
   faSpinner,
   faRightFromBracket,
   faRightToBracket,
@@ -32,7 +31,6 @@ interface HeaderProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenNewHabitModal: () => void;
-  onResetData: () => void;
   onDataImported: () => void;
   currentUser?: User | null;
   onSignOut?: () => void;
@@ -51,7 +49,6 @@ export const Header: React.FC<HeaderProps> = ({
   soundEnabled,
   onToggleSound,
   onOpenNewHabitModal,
-  onResetData,
   onDataImported,
   currentUser,
   onSignOut,
@@ -402,21 +399,6 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                 </button>
               )}
-
-              <div className="my-1 border-t border-slate-100 dark:border-[#2A5C9E]/60" />
-
-              {/* إعادة تعيين العادات النموذجية */}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMoreOpen(false);
-                  onResetData();
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-              >
-                <FontAwesomeIcon icon={faRotate} className="w-4 h-4" aria-hidden="true" />
-                <span>إعادة ضبط العادات النموذجية</span>
-              </button>
             </div>
           )}
         </div>

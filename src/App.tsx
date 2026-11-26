@@ -15,7 +15,6 @@ import {
   isGuestSessionActive,
   setGuestSessionActive,
 } from './lib/storage';
-import { INITIAL_HABITS, generateInitialLogs } from './lib/initialData';
 import { formatISODate, getWeekColumns, getRollingDays } from './lib/utils';
 import { soundManager } from './lib/sound';
 import { calculateStreakStats } from './lib/streak';
@@ -28,7 +27,6 @@ import {
   fetchLogsFromSupabase,
   upsertHabitToSupabase,
   upsertLogToSupabase,
-  seedInitialHabitsForUser,
 } from './lib/supabase';
 import type { Session, User } from '@supabase/supabase-js';
 
@@ -133,11 +131,8 @@ export function App() {
     // إذا كان في وضع الزائر أو لم يتم ربط Supabase، نكتفي بالتخزين المحلي الآمن
     if (isGuest || !isSupabaseConfigured) {
       if (cachedHabits.length === 0) {
-        setHabits(INITIAL_HABITS);
-        saveHabits(INITIAL_HABITS, 'guest');
-        const initLogs = generateInitialLogs(INITIAL_HABITS);
-        setAllLogs(initLogs);
-        saveLogs(initLogs, 'guest');
+        setHabits([]);
+        setAllLogs(cachedLogs);
       }
       return;
     }
@@ -168,9 +163,8 @@ export function App() {
         }
         activeHabits = cachedHabits;
       } else {
-        // حساب جديد تماماً: نزرع العادات النموذجية
-        const starter = await seedInitialHabitsForUser(effectiveUserId);
-        activeHabits = starter;
+        // حساب جديد أو فارغ: نبدأ بقائمة عادات فارغة دون إضافة بيانات نموذجية
+        activeHabits = [];
       }
 
       setHabits(activeHabits);
@@ -717,20 +711,6 @@ export function App() {
     }
   };
 
-  const handleResetData = () => {
-    if (confirm('هل ترغب في إعادة ضبط البيانات إلى نموذج العادات الذرية القياسي؟ سيتم استبدال البيانات الحالية.')) {
-      handleUpdateHabits(INITIAL_HABITS);
-      const initialLogs = generateInitialLogs(INITIAL_HABITS);
-      handleUpdateLogs(initialLogs);
-      soundManager.playCelebration();
-
-      if (isSupabaseConfigured && currentUser) {
-        INITIAL_HABITS.forEach((h) => upsertHabitToSupabase(h, currentUser.id).catch(() => {}));
-        Object.values(initialLogs).forEach((l) => upsertLogToSupabase(l, currentUser.id).catch(() => {}));
-      }
-    }
-  };
-
   // التحقق المبدئي من الجلسة أو انتهاء شاشة الترحيب
   if (isLoading && isAuthChecking) {
     return <LoadingScreen onLoaded={() => setIsLoading(false)} minDuration={0} />;
@@ -759,7 +739,6 @@ export function App() {
             setEditingHabit(null);
             setIsModalOpen(true);
           }}
-          onResetData={handleResetData}
           onDataImported={() => {
             const effectiveUserId = currentUser?.id || 'guest';
             loadUserData(effectiveUserId);

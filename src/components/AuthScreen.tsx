@@ -74,7 +74,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         if (error) {
           setErrorMessage(error);
         } else if (user && session) {
-          setSuccessMessage('تم إنشاء حسابك وتجهيز عاداتك النموذجية بنجاح!');
+          setSuccessMessage('تم إنشاء حسابك بنجاح!');
           setTimeout(() => {
             onAuthSuccess(user, session);
           }, 600);
