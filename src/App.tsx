@@ -26,7 +26,6 @@ import {
   fetchHabitsFromSupabase,
   fetchLogsFromSupabase,
   upsertHabitToSupabase,
-  upsertLogToSupabase,
 } from './lib/supabase';
 import type { Session, User } from '@supabase/supabase-js';
 
